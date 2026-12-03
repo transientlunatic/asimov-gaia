@@ -1,0 +1,108 @@
+# Ledger terms brought by asimov-gaia.
+#
+# `gaia:` describes which Gaia sources a subject is, so every pipeline which
+# works on Gaia data can read it: it has no owner. `gaiadata:` holds what only
+# the gaiadata pipeline uses. The products to fetch use the standard
+# `download` term.
+terms:
+  gaia:
+    owner: null
+    description: >-
+      The Gaia sources a subject is, and the data release to take them from.
+      Give exactly one of `source ids`, `cone` and `adql`.
+    children:
+      release:
+        type: string
+        description: >-
+          The Gaia data release, such as `DR4` or `Gaia DR3`. Defaults to
+          Gaia DR4.
+        synonyms: [data release, gaia release, dr]
+      source ids:
+        type: list
+        description: >-
+          Gaia source identifiers (or designations) of the sources, in the
+          given release.
+        synonyms: [source id, source_id, source_ids, ids]
+      cone:
+        description: The sources within a radius of a position (ICRS).
+        children:
+          ra:
+            type: float
+            units: deg
+            description: Right ascension of the centre.
+          dec:
+            type: float
+            units: deg
+            description: Declination of the centre.
+          radius:
+            type: float
+            units: arcsec
+            description: Radius of the cone.
+      adql:
+        type: string
+        description: >-
+          An ADQL query whose `source_id` column lists the sources, such as
+          `SELECT source_id FROM gaiadr4.bh_two_body_orbit`.
+        synonyms: [query, selection query]
+
+  gaiadata:
+    description: How the gaiadata pipeline fetches its data.
+    children:
+      tables:
+        type: list
+        description: >-
+          Tables of the release (without the schema) whose rows for the
+          selected sources are fetched, such as `nss_two_body_orbit`.
+      queries:
+        type: mapping
+        description: >-
+          Further ADQL queries, run as written, by the name of the table
+          their results are saved as.
+      source table:
+        type: string
+        description: >-
+          The table the sources are selected from, and whose rows are saved as
+          the `gaia source` asset. Defaults to `gaia_source`;
+          `all_source_astrometry` includes sources without a full astrometric
+          solution.
+      columns:
+        type: list
+        description: Columns of the source table to fetch. Defaults to all.
+      maximum sources:
+        type: integer
+        description: >-
+          The most sources a selection may match before the fetch stops,
+          as a guard against fetching far more than was meant. Defaults to
+          10000.
+      batch size:
+        type: integer
+        description: Sources per request to the data server. Defaults to 100.
+      tap url:
+        type: string
+        description: The archive's TAP service. Defaults to the ESA Gaia archive.
+      data url:
+        type: string
+        description: >-
+          The archive's data server, which provides the per-source products.
+          Defaults to the ESA Gaia archive.
+
+assets:
+  gaia source:
+    description: >-
+      A table of the source table's rows for the selected Gaia sources.
+  gaia tables:
+    description: >-
+      Tables fetched from the Gaia archive, as a mapping from name (`source`,
+      `selection`, each table and query) to file.
+  gaia manifest:
+    description: >-
+      A JSON record of a Gaia fetch: the settings, the queries sent, and each
+      file written with its checksum.
+  epoch astrometry:
+    description: >-
+      Gaia per-transit astrometry, as a mapping from source identifier to a
+      table.
+  epoch photometry:
+    description: >-
+      Gaia per-transit photometry, as a mapping from source identifier to a
+      table.

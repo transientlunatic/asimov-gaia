@@ -1,0 +1,47 @@
+# Fetch Gaia DR4 data for Gaia BH1, and hand its epoch astrometry to a
+# downstream analysis.
+#
+# Apply with:  asimov apply -f examples/gaia-bh1.yaml
+# Check with:  asimov vocabulary check examples/gaia-bh1.yaml
+#
+# The subject says which source it is (`gaia:`); the gaiadata analysis says
+# what to fetch for it. Anything which `needs` the gaiadata analysis gets its
+# files as assets: `gaia source`, `gaia tables`, `gaia manifest`, and one per
+# product in `download`, mapping each source identifier to its file.
+kind: subject
+name: Gaia-BH1
+gaia:
+  release: DR4
+  source ids: [4373465352415301632]
+---
+kind: analysis
+name: get-gaia-data
+event: Gaia-BH1
+pipeline: gaiadata
+comment: Gaia DR4 data for Gaia BH1.
+download:
+  - epoch astrometry
+gaiadata:
+  tables:
+    - nss_two_body_orbit
+    - bh_two_body_orbit
+scheduler:
+  request memory: 1024MB
+---
+# A downstream analysis using asimov's built-in command pipeline: the
+# placeholders are filled in from the assets of get-gaia-data.
+kind: analysis
+name: plot-epochs
+event: Gaia-BH1
+command:
+  - plot_epoch_astrometry
+  - --epochs
+  - "{inputs.epoch astrometry}"
+  - --orbit
+  - "{inputs.gaia tables.bh_two_body_orbit}"
+  - --output
+  - "{outputs.figure}"
+outputs:
+  figure: epochs.png
+needs:
+  - get-gaia-data

@@ -1,0 +1,259 @@
+# %ECSV 1.0
+# ---
+# delimiter: ','
+# datatype:
+# -
+#   name: transit_id
+#   datatype: int64
+#   description: Transit Identifier
+#   meta:
+#     ucd: meta.id.assoc
+# -
+#   name: agis_source_excess_noise
+#   datatype: float32
+#   unit: mas
+#   description: the unscaled AGIS Source Excess Noise
+#   meta:
+#     ucd: stat.param
+# -
+#   name: obs_time_tcb
+#   datatype: string
+#   subtype: 'int64[null]'
+#   unit: ns
+#   description: effective observing time as TCB
+#   meta:
+#     ucd: time.epoch
+# -
+#   name: obs_time_bary_corr
+#   datatype: float32
+#   unit: ns
+#   description: barycentric correction to obsTimeTcb
+#   meta:
+#     ucd: time.epoch;arith.diff
+# -
+#   name: scan_pos_angle
+#   datatype: string
+#   subtype: 'float64[null]'
+#   unit: deg
+#   description: Position angle of the scan
+#   meta:
+#     ucd: pos.posAng
+# -
+#   name: zeta
+#   datatype: float32
+#   unit: deg
+#   description: 'across-scan field angle zeta of the reference point (ra0, dec0)'
+#   meta:
+#     ucd: instr.offset;pos.posAng
+# -
+#   name: parallax_factor_al
+#   datatype: float32
+#   description: Parallax factor AL
+#   meta:
+#     ucd: obs.param
+# -
+#   name: parallax_factor_ac
+#   datatype: float32
+#   description: Parallax factor AC
+#   meta:
+#     ucd: obs.param
+# -
+#   name: colour_factor_al
+#   datatype: string
+#   subtype: 'float32[null]'
+#   description: colour factor AL
+#   meta:
+#     ucd: arith.factor;phot.color
+# -
+#   name: colour_factor_ac
+#   datatype: string
+#   subtype: 'float32[null]'
+#   description: colour factor AC
+#   meta:
+#     ucd: arith.factor;phot.color
+# -
+#   name: nu_eff_used_in_astrometry
+#   datatype: float32
+#   unit: um**-1
+#   description: colour (i.e. effective wavenumber) used in AGIS (and in IPD)
+#   meta:
+#     ucd: em.wavenumber;em.opt
+# -
+#   name: nu_eff_error
+#   datatype: float32
+#   unit: um**-1
+#   description: standard error of nuEffUsedInAstrometry
+#   meta:
+#     ucd: stat.error;em.wavenumber;em.opt
+# -
+#   name: centroid_pos_al
+#   datatype: string
+#   subtype: 'float64[null]'
+#   unit: mas
+#   description: Local plane coordinate (w) of image centroid AL
+#   meta:
+#     ucd: pos.angDistance
+# -
+#   name: centroid_pos_ac
+#   datatype: string
+#   subtype: 'float64[null]'
+#   unit: mas
+#   description: Local plane coordinate (z) of image centroid AC
+#   meta:
+#     ucd: pos.angDistance
+# -
+#   name: calculated_pos_ac
+#   datatype: string
+#   subtype: 'float64[null]'
+#   unit: mas
+#   description: Calculated Local plane coordinate (z)
+#   meta:
+#     ucd: pos.angDistance
+# -
+#   name: centroid_pos_error_al
+#   datatype: string
+#   subtype: 'float32[null]'
+#   unit: mas
+#   description: standard error of centroidPosAl
+#   meta:
+#     ucd: stat.error;pos.angDistance
+# -
+#   name: centroid_pos_error_ac
+#   datatype: string
+#   subtype: 'float32[null]'
+#   unit: mas
+#   description: standard error of centroidPosAc
+#   meta:
+#     ucd: stat.error;pos.angDistance
+# -
+#   name: used_by_agis_al
+#   datatype: string
+#   subtype: 'bool[null]'
+#   description: whether the CCD transit was used in AL by AGIS-DR4
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: used_by_agis_ac
+#   datatype: string
+#   subtype: 'bool[null]'
+#   description: whether the CCD transit was used in AC by AGIS-DR4
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: transit_acq_flags
+#   datatype: int16
+#   description: Transit-level information on the on-board acquisition
+#   meta:
+#     ucd: meta.code.qual
+# -
+#   name: transit_proc_flags
+#   datatype: int16
+#   description: Transit-level information on the processing results
+#   meta:
+#     ucd: meta.code.qual
+# -
+#   name: ccd_proc_flags
+#   datatype: string
+#   subtype: 'int16[null]'
+#   description: CCD-level information on the processing results
+#   meta:
+#     ucd: meta.code.qual
+# -
+#   name: multipeak
+#   datatype: bool
+#   description: True if the AstroElementary is multipeak; false otherwise
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: blended
+#   datatype: bool
+#   description: True if the peak for this source is also matched to another source
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: ipd_error_al
+#   datatype: string
+#   subtype: 'float32[null]'
+#   unit: mas
+#   description: standard error of IDU IPD centroid AL
+#   meta:
+#     ucd: stat.error;pos.angDistance
+# -
+#   name: ipd_error_ac
+#   datatype: string
+#   subtype: 'float32[null]'
+#   unit: mas
+#   description: standard error of IDU IPD centroid AC (NaN for 1d windows)
+#   meta:
+#     ucd: stat.error;pos.angDistance
+# -
+#   name: g_mag
+#   datatype: float32
+#   unit: mag
+#   description: 'G Magnitude, either from CU5 or from on-board estimate'
+#   meta:
+#     ucd: phot.mag;em.opt
+# -
+#   name: g_class
+#   datatype: int16
+#   description: 'Window class used in SM, AF and XP'
+#   meta:
+#     ucd: obs.param
+# -
+#   name: gates
+#   datatype: string
+#   subtype: 'int16[null]'
+#   description: Gate information for all CCDs
+#   meta:
+#     ucd: obs.param
+# -
+#   name: source_dist_to_last_ci
+#   datatype: string
+#   subtype: 'float32[null]'
+#   unit: pixel
+#   description: source distance to last charge injection
+#   meta:
+#     ucd: obs.param
+# -
+#   name: ac_rate
+#   datatype: float32
+#   unit: pixel.s**-1
+#   description: AstroElementary AC rates for the transit time
+#   meta:
+#     ucd: obs.param
+# -
+#   name: sub_pixel_coord
+#   datatype: string
+#   subtype: 'float32[null]'
+#   unit: pixel
+#   description: Subpixel coordinate AL
+#   meta:
+#     ucd: obs.param
+# -
+#   name: mu
+#   datatype: string
+#   subtype: 'float32[null]'
+#   unit: pixel
+#   description: Ac coordinate of the image (or window centre) on a CCD
+#   meta:
+#     ucd: obs.param
+# meta:
+#   citation: https://www.cosmos.esa.int/web/gaia-users/credits
+#   release: Gaia DR4
+#   help: https://www.cosmos.esa.int/web/gaia-users/archive
+#   issues: https://www.cosmos.esa.int/web/gaia-users/known-issues
+#   data: https://www.cosmos.esa.int/web/gaia/data-access
+#   terms: https://www.cosmos.esa.int/web/esdc/terms-and-conditions
+#   home: https://www.cosmos.esa.int/web/gaia
+#   publisher: ESA/Gaia/DPAC
+#   creator: Gaia Collaboration
+#   instrument: Astrometric instrument (ASTRO)
+#   source_id: 166309345680003328
+#   solution_id: 2888461026632663040
+#   ra0: 64.99424506536583
+#   dec0: 31.503199156837685
+#   Time Frame: refposition=BARYCENTER timeorigin=2455197.5 timescale='TCB'
+transit_id,agis_source_excess_noise,obs_time_tcb,obs_time_bary_corr,scan_pos_angle,zeta,parallax_factor_al,parallax_factor_ac,colour_factor_al,colour_factor_ac,nu_eff_used_in_astrometry,nu_eff_error,centroid_pos_al,centroid_pos_ac,calculated_pos_ac,centroid_pos_error_al,centroid_pos_error_ac,used_by_agis_al,used_by_agis_ac,transit_acq_flags,transit_proc_flags,ccd_proc_flags,multipeak,blended,ipd_error_al,ipd_error_ac,g_mag,g_class,gates,source_dist_to_last_ci,ac_rate,sub_pixel_coord,mu
+39702316897965939,0.30014172,"[182722150775146418,182722157539890221,182722162395796292,182722167256135666,182722172116079251,182722176976122970,182722181835938631,182722186695994697,182722191052507128,182722196412545765]",3.47654029E11,"[171.40311821638562,171.40341038467054,171.40362011127192,171.40383003788423,171.4040399534749,171.40424987018815,171.40445976448598,171.40466964730746,171.40485775831155,171.4050891570348]",0.40268582,-0.13658758,0.71826464,"[8.434207,6.924089,4.8105073,3.8134115,2.249422,0.94790083,-0.22833817,-1.0512108,-1.7136623,-2.1369555]","[-0.86720103,2.5526862,3.8221495,4.92774,4.164657,4.740972,4.2649097,4.793393,5.1964417,4.9087567]",1.5145488,1.5239924E-4,"[-25.028177272438462,-24.45880422815041,-24.490087997675307,-24.14480610284791,-24.538414121871416,-24.55814648838647,-24.33705729984869,-24.33074288718672,-24.72902757696434,-24.322586833756315]",,"[-22.544603994367975,4.5709850852560665,4.444825847658265,4.478541052787107,4.466575595695413,4.4463186525425185,4.387831905768484,4.434045341103752,4.411641410186918,4.460017459944767]","[0.12707117,0.115265004,0.10939775,0.11310436,0.108783364,0.10287357,0.11265541,0.11507877,0.09743431,0.10669701]",,"[false,true,true,true,true,true,true,true,true,true]","[false,false,false,false,false,false,false,false,false,false]",8256,8756,"[832,8192,0,0,0,0,0,0,0,0]",False,False,"[0.12706544,0.09694247,0.09413328,0.08492196,0.092763126,0.0892475,0.097846515,0.09113292,0.06470627,0.098261364]","[0.2699978,0.27209187,0.23025194,0.23608519,0.24071321,0.24013601,0.24400689,0.23994939,0.18044674,0.24392034]",11.703102,1,"[12,10,10,10,10,10,10,10,11,10]","[null,16.958416,1275.8477,530.2479,1785.2454,1041.3447,295.21204,1550.324,806.0856,62.924423]",-0.43202215,"[0.19907379,0.33267212,0.2219696,0.62215424,0.6196213,0.7189865,0.5863037,0.6982193,0.45398712,0.2986679]","[1910.0,1908.0,1905.0,1903.0,1901.0,1899.0,1897.0,1895.0,1893.0,1891.0]"
+55960191408288032,0.30014172,"[208125075202101495,208125086318527363,208125089972423367,208125094832530179,208125100475546454,208125105335426372,208125110195081918,208125115055100455,208125119131954929,208125124772092526]",-2.11337183E11,"[135.7645656124737,135.76421332179652,135.76409772217306,135.76394405437017,135.7637656605414,135.76361195010506,135.7634580873312,135.7633039674265,135.7631744572983,135.76299504515754]",0.0035290003,0.5863094,0.7258031,"[3.922856,4.2424474,5.306879,4.8279877,6.145459,4.8275146,3.914333,4.2048135,1.1638118,0.13729417]","[6.9099827,3.9041462,4.7904944,3.9195607,2.8637574,2.011714,1.5531093,1.728714,3.1698406,3.8017533]",1.5145488,1.5239924E-4,"[-8.572713561609358,-8.064088847754517,-8.133406963980333,-8.194054925632408,-8.183534119850496,-8.272088802324012,-8.225587603510023,-8.12569563043274,-8.124542068635433,-8.116388254129943]",,"[10.61056025737226,10.534640362208448,10.547849548148173,10.555528242003872,10.54241545962705,10.552905725842159,10.55156708557458,10.542821275694262,10.190744611377756,10.550641600826895]","[0.116702996,0.09870457,0.07552883,0.06751473,0.067579746,0.062178448,0.08990851,0.07509776,0.055955008,0.06266799]",,"[false,true,true,true,true,true,true,true,true,true]","[false,false,false,false,false,false,false,false,false,false]",8256,8756,"[832,8192,0,0,0,0,0,0,576,0]",False,False,"[0.11669264,0.07419429,0.049331587,0.047836456,0.055185292,0.053667292,0.054871015,0.05352166,0.046587594,0.05252763]","[0.26728687,0.31719652,0.23259008,0.23103684,0.25625223,0.25948992,0.26133892,0.25776213,0.33291656,0.25893798]",11.703102,1,"[12,11,0,0,12,12,12,12,0,12]","[null,529.88513,1788.7312,1043.8948,298.668,1553.6007,808.3051,63.378834,1317.5839,574.42804]",0.6673433,"[0.279068,0.25354004,0.09638977,0.259964,0.03466797,0.96736145,0.6717682,0.7455139,0.9490204,0.794693]","[282.0,288.0,292.0,295.0,298.0,302.0,305.0,308.0,312.0,315.0]"
+109707494618494132,0.30014172,"[292105242487318184,292105248748818416,292105253186102077,292105258046338450,292105262906411386,292105268185233341,292105273045261952,292105277486576021,292105282346661625,292105287203717680]",,"[null,null,null,null,null,null,null,null,null,null]",,,,"[-13.980641,-6.6666894,-2.6024344,-2.0837896,-0.3557209,-0.14179881,-0.8996853,-1.4929286,-1.0895485,-0.7162484]","[3.7343345,1.2281811,0.9956106,-0.16631831,-0.32593095,-1.3217535,-1.1939256,-0.35173193,-0.9988142,-1.6172127]",1.5145488,1.5239924E-4,"[null,null,null,null,null,null,null,null,null,null]",,"[null,null,null,null,null,null,null,null,null,null]","[null,null,null,null,null,null,null,null,null,null]",,"[false,false,false,false,false,false,false,false,false,false]","[false,false,false,false,false,false,false,false,false,false]",8256,-24016,"[832,8192,0,0,0,0,0,0,0,0]",False,False,"[0.15262608,0.08633234,0.06703792,0.063189656,0.05811108,0.059634116,0.061191157,0.055662658,0.05397844,0.053814337]","[0.21399574,0.2301081,0.18475422,0.18215778,0.18165806,0.18938711,0.18830328,0.17748137,0.17523746,0.1764159]",11.703102,1,"[12,11,12,12,12,11,11,12,12,12]","[null,1344.6792,603.62146,1858.9169,1114.0459,369.25085,1624.3348,879.37805,134.52007,1392.5795]",0.65854454,"[0.9647827,0.047546387,0.98812866,0.2835083,0.41259766,0.61920166,0.70321655,0.744751,0.88668823,0.9461365]","[1200.0,1204.0,1208.0,1211.0,1215.0,1218.0,1221.0,1224.0,1228.0,1231.0]"
