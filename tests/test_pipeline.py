@@ -1,413 +1,181 @@
-"""Tests for the example pipeline implementation."""
-
+import configparser
 import os
-from unittest.mock import MagicMock, Mock, patch
+from unittest import mock
 
 import pytest
+import yaml
 from asimov.pipeline import PipelineException
-from asimov.scheduler import Slurm
 
-from asimov_myplugin import MyPlugin
+from asimov_gaia import fetch
+from asimov_gaia import pipeline as pipeline_module
+from asimov_gaia.pipeline import GaiaData
+from asimov_gaia.settings import GaiaSettings
+
+from .conftest import SOURCE_IDS
 
 
 @pytest.fixture
-def mock_production():
-    """Create a mock production object for testing."""
-    production = MagicMock()
-    production.name = "TestProduction"
-    production.pipeline = "myplugin"
+def production(tmp_path):
+    production = mock.MagicMock()
+    production.name = "get-gaia-data"
+    production.pipeline = "gaiadata"
     production.category = "analyses"
-    production.rundir = "/tmp/test_rundir"
-    production.status = "wait"
-    production.job_id = None
-    production.priors = None
-
-    production.event = MagicMock()
-    production.event.name = "GW150914"
-    production.event.repository = MagicMock()
-    production.event.repository.directory = "/tmp/test_repo"
-    production.event.repository.find_prods.return_value = ["TestProduction.ini"]
-
+    production.rundir = str(tmp_path / "working" / "get-gaia-data")
+    production.event.name = "Gaia-BH1"
+    config_file = tmp_path / "repository" / "analyses" / "get-gaia-data.ini"
+    config_file.parent.mkdir(parents=True)
+    production.event.repository.find_prods.return_value = [str(config_file)]
     production.meta = {
-        "event time": 1126259462.4,
-        "interferometers": ["H1", "L1"],
-        "waveform": {"approximant": "IMRPhenomXPHM"},
-        "likelihood": {"sample rate": 4096, "minimum frequency": {"H1": 20, "L1": 25}},
-        "scheduler": {"accounting group": "my.accounting.group", "request cpus": 2},
+        "gaia": {"release": "DR4", "source ids": [SOURCE_IDS[0]]},
+        "download": ["epoch astrometry"],
+        "gaiadata": {"tables": ["nss_two_body_orbit"]},
+        "scheduler": {"request memory": "1024MB", "accounting group": "gaia.dev"},
     }
-
     return production
 
 
-@pytest.fixture
-def mock_config(monkeypatch):
-    """Mock the asimov config object."""
-    config_values = {
-        ("pipelines", "environment"): "/opt/conda",
-        ("condor", "user"): "test.user",
-    }
+@pytest.fixture(autouse=True)
+def asimov_config(monkeypatch):
+    values = {("condor", "user"): "albert.einstein"}
 
-    def mock_get(section, key):
-        return config_values.get((section, key), "")
+    def get(section, option):
+        try:
+            return values[(section, option)]
+        except KeyError:
+            raise configparser.NoOptionError(option, section)
 
-    mock_config_module = MagicMock()
-    mock_config_module.get = mock_get
-
-    monkeypatch.setattr("asimov_myplugin.pipeline.config", mock_config_module)
-    return mock_config_module
+    monkeypatch.setattr(pipeline_module.config, "get", get)
 
 
-@pytest.fixture
-def temp_dir(tmp_path):
-    return str(tmp_path)
+def test_name_mismatch(production):
+    production.pipeline = "bilby"
+    with pytest.raises(PipelineException, match="mismatch"):
+        GaiaData(production)
 
 
-class TestInit:
-    def test_init_success(self, mock_production, mock_config):
-        pipeline = MyPlugin(mock_production)
-        assert pipeline.name == "My Plugin"
-        assert pipeline.production == mock_production
-
-    def test_init_wrong_pipeline(self, mock_production, mock_config):
-        mock_production.pipeline = "someotherpipeline"
-        with pytest.raises(PipelineException, match="Pipeline mismatch"):
-            MyPlugin(mock_production)
+def test_before_config_refuses_an_incomplete_request(production):
+    production.meta["gaia"] = {"release": "DR4"}
+    with pytest.raises(PipelineException, match="Nothing says which sources"):
+        GaiaData(production).before_config()
 
 
-class TestConfigTemplate:
-    def test_config_template_is_a_real_bundled_file(self, mock_production, mock_config):
-        pipeline = MyPlugin(mock_production)
-        assert os.path.exists(pipeline.config_template)
+def test_template_renders_the_settings(production):
+    """Render the bundled template the way Analysis.make_config does."""
+    from liquid import Liquid
 
-    def test_config_template_is_named_myplugin_ini(self, mock_production, mock_config):
-        pipeline = MyPlugin(mock_production)
-        assert os.path.basename(pipeline.config_template) == "myplugin.ini"
-
-
-class TestConfigRendering:
-    """Render the bundled template the way ``Analysis.make_config`` does."""
-
-    def render(self, production):
-        from liquid import Liquid
-
-        pipeline = MyPlugin(production)
-        template = Liquid(pipeline.config_template, from_file=True)
-        return template.render(production=production, analysis=production, pipeline=pipeline)
-
-    def test_template_renders_standard_ledger_values(self, mock_production, mock_config):
-        mock_production.priors = {
-            "chirp mass": {"type": "uniform", "minimum": 20.0, "maximum": 40.0},
-        }
-        rendered = self.render(mock_production)
-        assert "instruments = H1 L1" in rendered
-        assert "sample-rate = 4096" in rendered
-        assert "approximant = IMRPhenomXPHM" in rendered
-        assert "f-low = 20.0" in rendered
-        assert "chirp mass = uniform(20.0, 40.0)" in rendered
-        assert "warmup = 500" in rendered
-
-    def test_template_reads_namespaced_setting(self, mock_production, mock_config):
-        mock_production.meta["myplugin"] = {"warmup steps": 1000}
-        assert "warmup = 1000" in self.render(mock_production)
-
-    def test_rendering_does_not_write_to_the_ledger(self, mock_production, mock_config):
-        mock_production.priors = {
-            "chirp mass": {"type": "uniform", "minimum": 20.0, "maximum": 40.0},
-        }
-        before = dict(mock_production.meta)
-        pipeline = MyPlugin(mock_production)
-        pipeline.before_config()
-        self.render(mock_production)
-        assert mock_production.meta == before
-
-
-class TestBeforeConfig:
-    def test_before_config_accepts_complete_ledger(self, mock_production, mock_config):
-        MyPlugin(mock_production).before_config()
-
-    @pytest.mark.parametrize(
-        "section, key",
-        [
-            ("likelihood", "sample rate"),
-            ("likelihood", "minimum frequency"),
-            ("waveform", "approximant"),
-        ],
+    pipeline = GaiaData(production)
+    rendered = Liquid(pipeline.config_template).render(
+        production=production, analysis=production, pipeline=pipeline, config=None
     )
-    def test_before_config_raises_on_missing_scientific_input(
-        self, mock_production, mock_config, section, key
+    settings = GaiaSettings.from_dict(yaml.safe_load(rendered))
+    assert settings.source_ids == [SOURCE_IDS[0]]
+    assert settings.download == ["epoch astrometry"]
+    assert settings.tables == ["nss_two_body_orbit"]
+    # Nothing derived was written into the ledger
+    assert set(production.meta) == {"gaia", "download", "gaiadata", "scheduler"}
+
+
+def test_build_dag(production):
+    pipeline = GaiaData(production)
+    with pytest.raises(PipelineException, match="manage build"):
+        pipeline.build_dag()
+    config_file = production.event.repository.find_prods.return_value[0]
+    open(config_file, "w").close()
+    assert pipeline.build_dag() == config_file
+    assert os.path.isdir(production.rundir)
+
+
+def test_build_dag_needs_a_rundir(production):
+    production.rundir = None
+    with pytest.raises(PipelineException, match="run directory"):
+        GaiaData(production).build_dag()
+
+
+def test_submit(production):
+    config_file = production.event.repository.find_prods.return_value[0]
+    open(config_file, "w").close()
+    pipeline = GaiaData(production)
+    pipeline._scheduler = mock.Mock()
+    pipeline._scheduler.submit.return_value = 1234
+    with mock.patch.object(
+        pipeline_module.shutil, "which", side_effect=lambda x: f"/env/bin/{os.path.basename(x)}"
     ):
-        del mock_production.meta[section][key]
-        pipeline = MyPlugin(mock_production)
-        with pytest.raises(PipelineException, match=key):
-            pipeline.before_config()
+        assert pipeline.submit_dag() == 1234
+    job = pipeline._scheduler.submit.call_args.args[0]
+    description = job.to_dict() if hasattr(job, "to_dict") else vars(job)
+    text = str(description)
+    assert "/env/bin/gaiadata" in text
+    assert f"--settings {config_file}" in text
+    assert f"--output-dir {production.rundir}" in text
+    assert production.status == "running"
+    assert production.job_id == 1234
 
 
-class TestDerivedValues:
-    def test_minimum_frequency_uses_lowest_detector_value(self, mock_production, mock_config):
-        assert MyPlugin(mock_production).minimum_frequency() == 20.0
-
-    def test_minimum_frequency_raises_for_missing_detector(self, mock_production, mock_config):
-        mock_production.meta["interferometers"] = ["H1", "L1", "V1"]
-        with pytest.raises(PipelineException, match="V1"):
-            MyPlugin(mock_production).minimum_frequency()
-
-    def test_render_priors_is_empty_without_priors(self, mock_production, mock_config):
-        assert MyPlugin(mock_production).render_priors() == ""
-
-    def test_render_priors_formats_each_prior(self, mock_production, mock_config):
-        mock_production.priors = {
-            "mass": {"type": "uniform", "minimum": 10.0, "maximum": 80.0},
-            "psi": {"type": "gaussian", "mu": 0.0, "sigma": 1.0},
-        }
-        rendered = MyPlugin(mock_production).render_priors()
-        assert rendered.splitlines() == ["mass = uniform(10.0, 80.0)", "psi = gaussian(0.0, 1.0)"]
-
-    def test_render_priors_raises_for_unsupported_type(self, mock_production, mock_config):
-        # No plugin-specific escape hatch: an unsupported prior is an error.
-        mock_production.priors = {"a_1": {"type": "power_law"}}
-        with pytest.raises(PipelineException, match="power_law"):
-            MyPlugin(mock_production).render_priors()
+def test_submit_dryrun_submits_nothing(production, capsys):
+    pipeline = GaiaData(production)
+    pipeline._scheduler = mock.Mock()
+    with mock.patch.object(pipeline_module.shutil, "which", return_value="/env/bin/gaiadata"):
+        assert pipeline.submit_dag(dryrun=True) is None
+    pipeline._scheduler.submit.assert_not_called()
+    assert "accounting_group" in capsys.readouterr().out
 
 
-class TestBuildDag:
-    def test_build_dag_resolves_rundir(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = os.path.join(temp_dir, "run")
-        pipeline = MyPlugin(mock_production)
-        config_file = pipeline.build_dag()
-        assert os.path.isdir(mock_production.rundir)
-        assert config_file.endswith("TestProduction.ini")
-
-    def test_build_dag_raises_without_rundir(self, mock_production, mock_config):
-        mock_production.rundir = None
-        pipeline = MyPlugin(mock_production)
-        with pytest.raises(PipelineException, match="working directory"):
-            pipeline.build_dag()
-
-    def test_build_dag_dryrun_does_not_create_rundir(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = os.path.join(temp_dir, "run")
-        MyPlugin(mock_production).build_dag(dryrun=True)
-        assert not os.path.exists(mock_production.rundir)
-
-    def test_build_dag_raises_if_no_config_found(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = os.path.join(temp_dir, "run")
-        mock_production.event.repository.find_prods.return_value = []
-        pipeline = MyPlugin(mock_production)
-        with pytest.raises(PipelineException, match="No configuration file found"):
-            pipeline.build_dag()
-
-    def test_build_dag_dryrun_does_not_raise(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = os.path.join(temp_dir, "run")
-        pipeline = MyPlugin(mock_production)
-        pipeline.build_dag(dryrun=True)
-
-    def test_build_dag_without_event_repository(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = os.path.join(temp_dir, "run")
-        mock_production.event.repository = None
-        pipeline = MyPlugin(mock_production)
-        assert pipeline.build_dag() == "TestProduction.ini"
+def test_missing_executable(production):
+    config_file = production.event.repository.find_prods.return_value[0]
+    open(config_file, "w").close()
+    with mock.patch.object(pipeline_module.shutil, "which", return_value=None):
+        with pytest.raises(PipelineException, match="Cannot find"):
+            GaiaData(production).submit_dag()
 
 
-class TestSubmitDag:
-    def test_submit_dag_uses_scheduler_abstraction(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = os.path.join(temp_dir, "run")
-        with patch(
-            "asimov_myplugin.pipeline.shutil.which", return_value="/opt/conda/bin/my-executable"
-        ):
-            pipeline = MyPlugin(mock_production)
-            pipeline._scheduler = Mock()
-            pipeline._scheduler.submit.return_value = 12345
-
-            cluster_id = pipeline.submit_dag(dryrun=False)
-
-        assert cluster_id == 12345
-        assert mock_production.job_id == 12345
-        assert mock_production.status == "running"
-
-    def test_submit_dag_requests_gpu_on_htcondor(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = os.path.join(temp_dir, "run")
-        mock_production.meta["scheduler"]["request gpus"] = 1
-        with patch(
-            "asimov_myplugin.pipeline.shutil.which", return_value="/opt/conda/bin/my-executable"
-        ):
-            pipeline = MyPlugin(mock_production)
-            pipeline._scheduler = Mock()  # not a Slurm instance
-            pipeline._scheduler.submit.return_value = 1
-
-            pipeline.submit_dag(dryrun=False)
-
-        job = pipeline._scheduler.submit.call_args[0][0]
-        assert job.kwargs["request_gpus"] == "1"
-        assert "slurm_gres" not in job.kwargs
-
-    def test_submit_dag_requests_gpu_on_slurm(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = os.path.join(temp_dir, "run")
-        mock_production.meta["scheduler"]["request gpus"] = 1
-        with patch(
-            "asimov_myplugin.pipeline.shutil.which", return_value="/opt/conda/bin/my-executable"
-        ):
-            pipeline = MyPlugin(mock_production)
-            pipeline._scheduler = Mock(spec=Slurm)
-            pipeline._scheduler.submit.return_value = 1
-
-            pipeline.submit_dag(dryrun=False)
-
-        job = pipeline._scheduler.submit.call_args[0][0]
-        assert job.kwargs["slurm_gres"] == "gpu:1"
-        assert "request_gpus" not in job.kwargs
-
-    def test_submit_dag_dryrun_does_not_call_scheduler(
-        self, mock_production, mock_config, temp_dir
-    ):
-        mock_production.rundir = os.path.join(temp_dir, "run")
-        with patch(
-            "asimov_myplugin.pipeline.shutil.which", return_value="/opt/conda/bin/my-executable"
-        ):
-            pipeline = MyPlugin(mock_production)
-            pipeline._scheduler = Mock()
-
-            result = pipeline.submit_dag(dryrun=True)
-
-        assert result is None
-        pipeline._scheduler.submit.assert_not_called()
-
-    def test_submit_dag_missing_executable_raises_clear_exception(
-        self, mock_production, mock_config, temp_dir
-    ):
-        mock_production.rundir = os.path.join(temp_dir, "run")
-        with patch("asimov_myplugin.pipeline.shutil.which", return_value=None):
-            pipeline = MyPlugin(mock_production)
-            with pytest.raises(PipelineException, match="my-executable"):
-                pipeline.submit_dag(dryrun=False)
-
-    def test_submit_dag_scheduler_failure(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = os.path.join(temp_dir, "run")
-        with patch(
-            "asimov_myplugin.pipeline.shutil.which", return_value="/opt/conda/bin/my-executable"
-        ):
-            pipeline = MyPlugin(mock_production)
-            pipeline._scheduler = Mock()
-            pipeline._scheduler.submit.side_effect = RuntimeError("could not submit")
-
-            with pytest.raises(PipelineException, match="could not be submitted"):
-                pipeline.submit_dag(dryrun=False)
-
-    def test_submit_dag_sets_accounting_group(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = os.path.join(temp_dir, "run")
-        with patch(
-            "asimov_myplugin.pipeline.shutil.which", return_value="/opt/conda/bin/my-executable"
-        ):
-            pipeline = MyPlugin(mock_production)
-            pipeline._scheduler = Mock()
-            pipeline._scheduler.submit.return_value = 1
-
-            pipeline.submit_dag(dryrun=False)
-
-        job = pipeline._scheduler.submit.call_args[0][0]
-        assert job.kwargs["accounting_group"] == "my.accounting.group"
-        assert job.kwargs["cpus"] == "2"
+def test_scheduler_failure(production):
+    config_file = production.event.repository.find_prods.return_value[0]
+    open(config_file, "w").close()
+    pipeline = GaiaData(production)
+    pipeline._scheduler = mock.Mock()
+    pipeline._scheduler.submit.side_effect = RuntimeError("no schedd")
+    with mock.patch.object(pipeline_module.shutil, "which", return_value="/env/bin/gaiadata"):
+        with pytest.raises(PipelineException, match="no schedd"):
+            pipeline.submit_dag()
 
 
-class TestDetectCompletion:
-    def test_detect_completion_no_output(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = temp_dir
-        pipeline = MyPlugin(mock_production)
-        assert pipeline.detect_completion() is False
-
-    def test_detect_completion_marker_present(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = temp_dir
-        output_dir = os.path.join(temp_dir, "output")
-        os.makedirs(output_dir)
-        with open(os.path.join(output_dir, "result.dat"), "w") as f:
-            f.write("x")
-        pipeline = MyPlugin(mock_production)
-        assert pipeline.detect_completion() is True
+def test_completion_and_assets(production, archive):
+    pipeline = GaiaData(production)
+    assert not pipeline.detect_completion()
+    assert pipeline.collect_assets() == {}
+    fetch.run(pipeline.settings(), production.rundir, archive=archive)
+    assert pipeline.detect_completion()
+    assets = pipeline.collect_assets()
+    assert set(assets["epoch astrometry"]) == {str(SOURCE_IDS[0])}
+    assert "nss_two_body_orbit" in assets["gaia tables"]
+    assert "1 sources from Gaia DR4" in pipeline.html()
+    pipeline.after_completion()
+    assert production.status == "finished"
 
 
-class TestSamplesAndAssets:
-    def test_samples_empty_when_no_output(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = temp_dir
-        pipeline = MyPlugin(mock_production)
-        assert pipeline.samples() == []
-
-    def test_samples_returns_samples_file(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = temp_dir
-        output_dir = os.path.join(temp_dir, "output")
-        os.makedirs(output_dir)
-        samples_path = os.path.join(output_dir, "samples.dat")
-        with open(samples_path, "w") as f:
-            f.write("x")
-        pipeline = MyPlugin(mock_production)
-        assert pipeline.samples() == [samples_path]
-
-    def test_collect_assets_includes_config(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = temp_dir
-        pipeline = MyPlugin(mock_production)
-        assets = pipeline.collect_assets()
-        assert assets["config"] == "TestProduction.ini"
-        assert assets["samples"] == []
-
-
-class TestCollectLogs:
-    def test_collect_logs_reads_log_files(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = temp_dir
-        with open(os.path.join(temp_dir, "TestProduction.out"), "w") as f:
-            f.write("stdout contents")
-        pipeline = MyPlugin(mock_production)
-        logs = pipeline.collect_logs()
-        assert logs["TestProduction.out"] == "stdout contents"
-
-    def test_collect_logs_empty_when_no_logs(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = temp_dir
-        pipeline = MyPlugin(mock_production)
-        assert pipeline.collect_logs() == {}
-
-
-class TestAfterCompletion:
-    def test_after_completion_marks_production_finished(
-        self, mock_production, mock_config, temp_dir
-    ):
-        mock_production.rundir = temp_dir
-        mock_production.status = "running"
-        pipeline = MyPlugin(mock_production)
-        pipeline.after_completion()
-        assert mock_production.status == "finished"
-
-
-class TestResurrect:
-    def test_resurrect_resubmits_job(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = temp_dir
-        with patch(
-            "asimov_myplugin.pipeline.shutil.which", return_value="/opt/conda/bin/my-executable"
-        ):
-            pipeline = MyPlugin(mock_production)
-            pipeline._scheduler = Mock()
-            pipeline._scheduler.submit.return_value = 99
-
+def test_resurrect_is_capped(production):
+    os.makedirs(production.rundir)
+    pipeline = GaiaData(production)
+    with mock.patch.object(GaiaData, "submit_dag") as submit:
+        for _ in range(GaiaData.MAX_RESURRECTIONS + 2):
             pipeline.resurrect()
-
-        assert pipeline._scheduler.submit.called
-        with open(os.path.join(temp_dir, ".resurrections")) as handle:
-            assert handle.read() == "1"
-        assert "resurrections" not in mock_production.meta
-
-    def test_resurrect_gives_up_after_five_attempts(self, mock_production, mock_config, temp_dir):
-        mock_production.rundir = temp_dir
-        with open(os.path.join(temp_dir, ".resurrections"), "w") as handle:
-            handle.write("5")
-        with patch(
-            "asimov_myplugin.pipeline.shutil.which", return_value="/opt/conda/bin/my-executable"
-        ):
-            pipeline = MyPlugin(mock_production)
-            pipeline._scheduler = Mock()
-
-            pipeline.resurrect()
-
-        pipeline._scheduler.submit.assert_not_called()
+    assert submit.call_count == GaiaData.MAX_RESURRECTIONS
 
 
-class TestGetPriorInterface:
-    def test_returns_myplugin_prior_interface(self, mock_production, mock_config):
-        from asimov_myplugin.priors import MyPluginPriorInterface
+def test_logs(production):
+    os.makedirs(production.rundir)
+    with open(os.path.join(production.rundir, "get-gaia-data.err"), "w") as handle:
+        handle.write("oops")
+    assert GaiaData(production).collect_logs() == {"get-gaia-data.err": "oops"}
 
-        pipeline = MyPlugin(mock_production)
-        assert isinstance(pipeline.get_prior_interface(), MyPluginPriorInterface)
+
+def test_outputs_are_declared(production):
+    pipeline = GaiaData(production)
+    assert pipeline.get_actual_outputs(production) == [
+        "gaia source",
+        "gaia tables",
+        "gaia manifest",
+        "epoch astrometry",
+    ]
+    production.meta["gaia"] = {}
+    assert "epoch astrometry" not in pipeline.get_actual_outputs(production)

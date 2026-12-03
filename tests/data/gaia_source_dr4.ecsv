@@ -1,0 +1,831 @@
+# %ECSV 1.0
+# ---
+# delimiter: ','
+# datatype:
+# -
+#   name: solution_id
+#   datatype: int64
+#   description: Solution Identifier
+#   meta:
+#     ucd: meta.version
+# -
+#   name: designation
+#   datatype: string
+#   description: Unique source designation (unique across all Data Releases)
+#   meta:
+#     ucd: meta.id;meta.main
+# -
+#   name: source_id
+#   datatype: int64
+#   description: Unique source identifier (unique within a particular Data Release)
+#   meta:
+#     ucd: meta.id
+# -
+#   name: winning_source_id_astro
+#   datatype: int64
+#   description: Identifier of the source that provided the astrometry
+#   meta:
+#     ucd: meta.id
+# -
+#   name: winning_source_id_phot
+#   datatype: int64
+#   description: Identifier of the source that provided the G-band photometry
+#   meta:
+#     ucd: meta.id
+# -
+#   name: random_index
+#   datatype: int64
+#   description: Random index for use when selecting subsets
+#   meta:
+#     ucd: meta.code
+# -
+#   name: astrometry_origin
+#   datatype: string
+#   description: Flag indicating which module provided the astrometry for this source
+#   meta:
+#     ucd: meta.code
+# -
+#   name: unreliable_astrometry
+#   datatype: bool
+#   description: Unreliable AGIS astrometry
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: unreliable_g_photometry
+#   datatype: bool
+#   description: Unreliable G-band mean flux
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: ref_epoch
+#   datatype: float64
+#   unit: yr
+#   description: Reference epoch
+#   meta:
+#     ucd: meta.ref;time.epoch
+#     utype: stc:AstroCoords.Time.TimeInstant
+# -
+#   name: ra
+#   datatype: float64
+#   unit: deg
+#   description: Right ascension
+#   meta:
+#     ucd: pos.eq.ra;meta.main
+#     utype: stc:AstroCoords.Position3D.Value3.C1
+#     CoosysSystem: ICRS
+#     CoosysEpoch: J2017.5
+# -
+#   name: ra_error
+#   datatype: float32
+#   unit: mas
+#   description: Standard error of right ascension
+#   meta:
+#     ucd: stat.error;pos.eq.ra
+#     utype: stc:AstroCoords.Position3D.Error3.C1
+# -
+#   name: dec
+#   datatype: float64
+#   unit: deg
+#   description: Declination
+#   meta:
+#     ucd: pos.eq.dec;meta.main
+#     utype: stc:AstroCoords.Position3D.Value3.C2
+#     CoosysSystem: ICRS
+#     CoosysEpoch: J2017.5
+# -
+#   name: dec_error
+#   datatype: float32
+#   unit: mas
+#   description: Standard error of declination
+#   meta:
+#     ucd: stat.error;pos.eq.dec
+#     utype: stc:AstroCoords.Position3D.Error3.C2
+# -
+#   name: parallax
+#   datatype: float64
+#   unit: mas
+#   description: Parallax
+#   meta:
+#     ucd: pos.parallax.trig
+# -
+#   name: parallax_error
+#   datatype: float32
+#   unit: mas
+#   description: Standard error of parallax
+#   meta:
+#     ucd: stat.error;pos.parallax.trig
+# -
+#   name: parallax_over_error
+#   datatype: float32
+#   description: Parallax divided by its standard error
+#   meta:
+#     ucd: stat.snr;pos.parallax.trig
+# -
+#   name: pm
+#   datatype: float32
+#   unit: mas.yr**-1
+#   description: Total proper motion
+#   meta:
+#     ucd: pos.pm;pos.eq
+# -
+#   name: pmra
+#   datatype: float64
+#   unit: mas.yr**-1
+#   description: Proper motion in right ascension direction
+#   meta:
+#     ucd: pos.pm;pos.eq.ra
+#     utype: stc:AstroCoords.Velocity3D.Value3.C1
+# -
+#   name: pmra_error
+#   datatype: float32
+#   unit: mas.yr**-1
+#   description: Standard error of proper motion in right ascension direction
+#   meta:
+#     ucd: stat.error;pos.pm;pos.eq.ra
+#     utype: stc:AstroCoords.Velocity3D.Error3.C1
+# -
+#   name: pmdec
+#   datatype: float64
+#   unit: mas.yr**-1
+#   description: Proper motion in declination direction
+#   meta:
+#     ucd: pos.pm;pos.eq.dec
+#     utype: stc:AstroCoords.Velocity3D.Value3.C2
+# -
+#   name: pmdec_error
+#   datatype: float32
+#   unit: mas.yr**-1
+#   description: Standard error of proper motion in declination direction
+#   meta:
+#     ucd: stat.error;pos.pm;pos.eq.dec
+#     utype: stc:AstroCoords.Velocity3D.Error3.C2
+# -
+#   name: pseudocolour
+#   datatype: float32
+#   unit: um**-1
+#   description: Astrometrically estimated pseudocolour of the source
+#   meta:
+#     ucd: em.wavenumber
+# -
+#   name: pseudocolour_error
+#   datatype: float32
+#   unit: um**-1
+#   description: Standard error of the pseudocolour of the source
+#   meta:
+#     ucd: stat.error;em.wavenumber
+# -
+#   name: astrometric_params
+#   datatype: int16
+#   description: Bitwise code describing which astrometric parameters are provided
+#   meta:
+#     ucd: meta.code.class
+# -
+#   name: tentative_parallax_bias
+#   datatype: float64
+#   unit: mas
+#   description: Parallax bias correction
+#   meta:
+#     ucd: stat.error.sys;pos.parallax.trig
+# -
+#   name: blended
+#   datatype: int16
+#   description: Source update flag indicating use of blended transits
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: ra_dec_corr
+#   datatype: float32
+#   description: Correlation between right ascension and declination
+#   meta:
+#     ucd: stat.correlation
+# -
+#   name: ra_parallax_corr
+#   datatype: float32
+#   description: Correlation between right ascension and parallax
+#   meta:
+#     ucd: stat.correlation
+# -
+#   name: ra_pmra_corr
+#   datatype: float32
+#   description: Correlation between RA and proper motion in RA
+#   meta:
+#     ucd: stat.correlation
+# -
+#   name: ra_pmdec_corr
+#   datatype: float32
+#   description: Correlation between right ascension and proper motion in declination
+#   meta:
+#     ucd: stat.correlation
+# -
+#   name: dec_parallax_corr
+#   datatype: float32
+#   description: Correlation between declination and parallax
+#   meta:
+#     ucd: stat.correlation
+# -
+#   name: dec_pmra_corr
+#   datatype: float32
+#   description: Correlation between declination and proper motion in right ascension
+#   meta:
+#     ucd: stat.correlation
+# -
+#   name: dec_pmdec_corr
+#   datatype: float32
+#   description: Correlation between declination and proper motion in declination
+#   meta:
+#     ucd: stat.correlation
+# -
+#   name: parallax_pmra_corr
+#   datatype: float32
+#   description: Correlation between parallax and proper motion in right ascension
+#   meta:
+#     ucd: stat.correlation
+# -
+#   name: parallax_pmdec_corr
+#   datatype: float32
+#   description: Correlation between parallax and proper motion in declination
+#   meta:
+#     ucd: stat.correlation
+# -
+#   name: pmra_pmdec_corr
+#   datatype: float32
+#   description: Correlation between proper motion in RA and proper motion in Dec
+#   meta:
+#     ucd: stat.correlation
+# -
+#   name: ra_pseudocolour_corr
+#   datatype: float32
+#   description: Correlation between right ascension and pseudocolour
+#   meta:
+#     ucd: stat.correlation;em.wavenumber;pos.eq.ra
+# -
+#   name: dec_pseudocolour_corr
+#   datatype: float32
+#   description: Correlation between declination and pseudocolour
+#   meta:
+#     ucd: stat.correlation;em.wavenumber;pos.eq.dec
+# -
+#   name: parallax_pseudocolour_corr
+#   datatype: float32
+#   description: Correlation between parallax and pseudocolour
+#   meta:
+#     ucd: stat.correlation;em.wavenumber;pos.parallax
+# -
+#   name: pmra_pseudocolour_corr
+#   datatype: float32
+#   description: Correlation between proper motion in right asension and pseudocolour
+#   meta:
+#     ucd: stat.correlation;em.wavenumber;pos.pm;pos.eq.ra
+# -
+#   name: pmdec_pseudocolour_corr
+#   datatype: float32
+#   description: Correlation between proper motion in declination and pseudocolour
+#   meta:
+#     ucd: stat.correlation;em.wavenumber;pos.pm;pos.eq.dec
+# -
+#   name: astrometric_n_obs_al
+#   datatype: int16
+#   description: Total number of observations in the along-scan (AL) direction
+#   meta:
+#     ucd: meta.number
+# -
+#   name: astrometric_n_obs_ac
+#   datatype: int16
+#   description: Total number of observations in the across-scan (AC) direction
+#   meta:
+#     ucd: meta.number
+# -
+#   name: astrometric_n_good_obs_al
+#   datatype: int16
+#   description: Number of good observations in the along-scan (AL) direction
+#   meta:
+#     ucd: meta.number
+# -
+#   name: astrometric_gof_al
+#   datatype: float32
+#   description: Goodness of fit statistic of model wrt along-scan observations
+#   meta:
+#     ucd: stat.fit.goodness
+# -
+#   name: astrometric_chi2_al
+#   datatype: float32
+#   description: AL chi-square value
+#   meta:
+#     ucd: stat.fit.chi2
+# -
+#   name: astrometric_excess_noise
+#   datatype: float32
+#   unit: mas
+#   description: Rescaled Excess noise of the source
+#   meta:
+#     ucd: stat.value
+# -
+#   name: astrometric_primary_flag
+#   datatype: bool
+#   description: Primary or secondary
+#   meta:
+#     ucd: meta.code
+# -
+#   name: rv_used_in_astrometry
+#   datatype: float32
+#   unit: km.s**-1
+#   description: Assumed radial velocity used in the astrometric solution
+#   meta:
+#     ucd: spect.dopplerVeloc.opt;em.opt.I
+#     utype: stc:AstroCoords.Velocity3D.Value3.C3
+# -
+#   name: nu_eff_used_in_astrometry
+#   datatype: float32
+#   unit: um**-1
+#   description: Effective wavenumber of the source used in the astrometric solution
+#   meta:
+#     ucd: em.wavenumber;em.opt
+# -
+#   name: astrometric_matched_transits
+#   datatype: int16
+#   description: Matched FOV transits used in the AGIS solution
+#   meta:
+#     ucd: meta.number
+# -
+#   name: visibility_periods_used
+#   datatype: int16
+#   description: Number of visibility periods used in Astrometric solution
+#   meta:
+#     ucd: meta.number
+# -
+#   name: astrometric_sigma5d_max
+#   datatype: float32
+#   unit: mas
+#   description: The longest semi-major axis of the 5-d error ellipsoid
+#   meta:
+#     ucd: stat;pos.errorEllipse
+# -
+#   name: ipd_gof_harmonic_amplitude
+#   datatype: float32
+#   description: Amplitude of the IPD GoF versus position angle of scan
+#   meta:
+#     ucd: stat.value
+# -
+#   name: ipd_gof_harmonic_phase
+#   datatype: float32
+#   unit: deg
+#   description: Phase of the IPD GoF versus position angle of scan
+#   meta:
+#     ucd: pos.posAng;stat.value
+# -
+#   name: ipd_frac_multi_peak
+#   datatype: int16
+#   description: Percent of successful-IPD windows with more than one peak
+#   meta:
+#     ucd: stat.value
+# -
+#   name: ipd_frac_odd_win
+#   datatype: int16
+#   description: Percent of transits with truncated windows or multiple gate
+#   meta:
+#     ucd: stat.value
+# -
+#   name: ipd_frac_high_gof
+#   datatype: int16
+#   description: Percent of successful-IPD windows with only one peak but high GoF
+#   meta:
+#     ucd: stat.value
+# -
+#   name: ruwe
+#   datatype: float32
+#   description: Renormalised unit weight error
+#   meta:
+#     ucd: stat.error
+# -
+#   name: g_photometry_origin
+#   datatype: string
+#   description: Flag indicating which module provided the G photometry
+#   meta:
+#     ucd: meta.code
+# -
+#   name: phot_g_n_obs
+#   datatype: int16
+#   description: Number of observations contributing to G photometry
+#   meta:
+#     ucd: meta.number
+# -
+#   name: phot_g_mean_flux
+#   datatype: float64
+#   unit: '''electron''.s**-1'
+#   description: G-band mean flux
+#   meta:
+#     ucd: phot.flux;em.opt
+# -
+#   name: phot_g_mean_flux_error
+#   datatype: float32
+#   unit: '''electron''.s**-1'
+#   description: Error on G-band mean flux
+#   meta:
+#     ucd: stat.error;phot.flux;em.opt
+# -
+#   name: phot_g_mean_flux_over_error
+#   datatype: float32
+#   description: G-band mean flux divided by its error
+#   meta:
+#     ucd: stat.snr;phot.flux;em.opt
+# -
+#   name: phot_g_mean_mag
+#   datatype: float32
+#   unit: mag
+#   description: G-band mean magnitude
+#   meta:
+#     ucd: phot.mag;em.opt
+# -
+#   name: colour_origin
+#   datatype: string
+#   description: Flag indicating which module provided the XP photometry
+#   meta:
+#     ucd: meta.code
+# -
+#   name: phot_bp_n_obs
+#   datatype: int16
+#   description: Number of observations contributing to BP photometry
+#   meta:
+#     ucd: meta.number
+# -
+#   name: phot_bp_mean_flux
+#   datatype: float64
+#   unit: '''electron''.s**-1'
+#   description: Integrated BP mean flux
+#   meta:
+#     ucd: phot.flux;em.opt.B
+# -
+#   name: phot_bp_mean_flux_error
+#   datatype: float32
+#   unit: '''electron''.s**-1'
+#   description: Error on the integrated BP mean flux
+#   meta:
+#     ucd: stat.error;phot.flux;em.opt.B
+# -
+#   name: phot_bp_mean_flux_over_error
+#   datatype: float32
+#   description: Integrated BP mean flux divided by its error
+#   meta:
+#     ucd: stat.snr;phot.flux;em.opt.B
+# -
+#   name: phot_bp_mean_mag
+#   datatype: float32
+#   unit: mag
+#   description: Integrated BP mean magnitude
+#   meta:
+#     ucd: phot.mag;em.opt.B
+# -
+#   name: phot_rp_n_obs
+#   datatype: int16
+#   description: Number of observations contributing to RP photometry
+#   meta:
+#     ucd: meta.number
+# -
+#   name: phot_rp_mean_flux
+#   datatype: float64
+#   unit: '''electron''.s**-1'
+#   description: Integrated RP mean flux
+#   meta:
+#     ucd: phot.flux;em.opt.R
+# -
+#   name: phot_rp_mean_flux_error
+#   datatype: float32
+#   unit: '''electron''.s**-1'
+#   description: Error on the integrated RP mean flux
+#   meta:
+#     ucd: stat.error;phot.flux;em.opt.R
+# -
+#   name: phot_rp_mean_flux_over_error
+#   datatype: float32
+#   description: Integrated RP mean flux divided by its error
+#   meta:
+#     ucd: stat.snr;phot.flux;em.opt.R
+# -
+#   name: phot_rp_mean_mag
+#   datatype: float32
+#   unit: mag
+#   description: Integrated RP mean magnitude
+#   meta:
+#     ucd: phot.mag;em.opt.R
+# -
+#   name: phot_proc_flag
+#   datatype: int16
+#   description: Source-level processing information for photometry
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: bp_rp
+#   datatype: float32
+#   unit: mag
+#   description: BP - RP colour
+#   meta:
+#     ucd: phot.color;em.opt.B;em.opt.R
+# -
+#   name: radial_velocity_origin
+#   datatype: string
+#   description: Flag indicating which module provided the radial velocity
+#   meta:
+#     ucd: meta.code
+# -
+#   name: radial_velocity
+#   datatype: float32
+#   unit: km.s**-1
+#   description: Radial velocity
+#   meta:
+#     ucd: spect.dopplerVeloc.opt;em.opt.I
+#     utype: stc:AstroCoords.Velocity3D.Value3.C3
+# -
+#   name: radial_velocity_error
+#   datatype: float32
+#   unit: km.s**-1
+#   description: Radial velocity error
+#   meta:
+#     ucd: stat.error;spect.dopplerVeloc.opt;em.opt.I
+#     utype: stc:AstroCoords.Velocity3D.Error3.C3
+# -
+#   name: rv_nb_transits
+#   datatype: int16
+#   description: Number of transits used to compute the radial velocity
+#   meta:
+#     ucd: meta.number
+# -
+#   name: rv_expected_sig_to_noise
+#   datatype: float32
+#   description: Expected signal to noise in the spectrum used for radial velocity
+#   meta:
+#     ucd: stat.snr
+# -
+#   name: rv_renormalised_gof
+#   datatype: float32
+#   description: Radial velocity renormalised goodness of fit
+#   meta:
+#     ucd: stat.fit.goodness
+# -
+#   name: rv_invalid_reason
+#   datatype: int64
+#   description: The reason why the radial velocity is set as invalid
+#   meta:
+#     ucd: meta.code.qual
+# -
+#   name: rv_single_outlier_probability
+#   datatype: float32
+#   description: Probability for radial velocity to be an outlier
+#   meta:
+#     ucd: stat.probability
+# -
+#   name: has_systemic_rv
+#   datatype: bool
+#   description: Indicates whether the source has a systemic radial velocity
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: vbroad_origin
+#   datatype: string
+#   description: Flag indicating which module provided the vbroad for this source
+#   meta:
+#     ucd: meta.code
+# -
+#   name: vbroad
+#   datatype: float32
+#   unit: km.s**-1
+#   description: Spectral line broadening parameter
+#   meta:
+#     ucd: spect.line.broad;em.opt.I
+#     utype: stc:AstroCoords.Velocity3D.Value3.C3
+# -
+#   name: vbroad_error
+#   datatype: float32
+#   unit: km.s**-1
+#   description: Uncertainty on the spectral line broadening
+#   meta:
+#     ucd: stat.error;spect.line.broad;em.opt.I
+#     utype: stc:AstroCoords.Velocity3D.Error3.C3
+# -
+#   name: vbroad_nb_transits
+#   datatype: int16
+#   description: Number of transits used to compute vbroad
+#   meta:
+#     ucd: meta.number
+# -
+#   name: vbroad_invalid_reason
+#   datatype: int16
+#   description: The reason why vbroad is set as invalid
+#   meta:
+#     ucd: meta.code.qual
+# -
+#   name: grvs_mag
+#   datatype: float32
+#   unit: mag
+#   description: Integrated Grvs magnitude
+#   meta:
+#     ucd: phot.mag;em.opt.I
+#     utype: stc:AstroCoords.Velocity3D.Value3.C3
+# -
+#   name: grvs_mag_error
+#   datatype: float32
+#   unit: mag
+#   description: Grvs magnitude uncertainty
+#   meta:
+#     ucd: stat.error;phot.mag;em.opt.I
+#     utype: stc:AstroCoords.Velocity3D.Error3.C3
+# -
+#   name: grvs_mag_nb_transits
+#   datatype: int16
+#   description: Number of transits used to compute Grvs
+#   meta:
+#     ucd: meta.number
+# -
+#   name: grvs_mag_invalid_reason
+#   datatype: int16
+#   description: The reason why Grvs magnitude is set as invalid
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: rvs_spec_sig_to_noise
+#   datatype: float32
+#   description: Signal to noise ratio in the mean RVS spectrum
+#   meta:
+#     ucd: stat.snr
+# -
+#   name: rv_assumed_sb2
+#   datatype: bool
+#   description: the star is assumed to be an SB2
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: fraction_double_lined
+#   datatype: float32
+#   description: Ratio of occurrences of multiple components in radial velocity
+#   meta:
+#     ucd: stat.value
+# -
+#   name: fraction_emission_lines
+#   datatype: float32
+#   description: ratio of occurrences of emission lines
+#   meta:
+#     ucd: stat.value
+# -
+#   name: external_apparent_grvs
+#   datatype: float32
+#   unit: mag
+#   description: Apparent Grvs obtained from non-RVS data
+#   meta:
+#     ucd: phot.mag;em.opt
+# -
+#   name: external_apparent_grvs_origin
+#   datatype: int16
+#   description: Origin of external apparent Grvs
+#   meta:
+#     ucd: meta.code.class
+# -
+#   name: phot_variable_flag
+#   datatype: string
+#   description: Photometric variability flag
+#   meta:
+#     ucd: meta.code;src.var
+# -
+#   name: phot_variable_score
+#   datatype: float32
+#   description: Photometric variability score between 0 and 1
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: phot_variable_best_class
+#   datatype: string
+#   description: Photometric best variability class
+#   meta:
+#     ucd: meta.code.class
+# -
+#   name: classprob_dsc_combmod_quasar
+#   datatype: float32
+#   description: Probability from DSC-Combmod of being a quasar
+#   meta:
+#     ucd: stat.probability
+# -
+#   name: classprob_dsc_combmod_galaxy
+#   datatype: float32
+#   description: Probability from DSC-Combmod of being a galaxy
+#   meta:
+#     ucd: stat.probability
+# -
+#   name: classprob_dsc_combmod_star
+#   datatype: float32
+#   description: Probability from DSC-Combmod of being a single star
+#   meta:
+#     ucd: stat.probability
+# -
+#   name: distance_gspphot
+#   datatype: float32
+#   unit: pc
+#   description: Distance from GSP-Phot Aeneas best library using BP/RP spectra
+#   meta:
+#     ucd: pos.distance
+# -
+#   name: ap_origin
+#   datatype: string
+#   description: 'Origin of effective temperature, surface gravity, and metallicity'
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: teff
+#   datatype: float32
+#   unit: K
+#   description: Stellar effective temperature
+#   meta:
+#     ucd: phys.temperature.effective
+# -
+#   name: logg
+#   datatype: float32
+#   unit: log(cm.s**-2)
+#   description: Stellar surface gravity
+#   meta:
+#     ucd: phys.gravity
+# -
+#   name: mh
+#   datatype: float32
+#   unit: '''dex'''
+#   description: Stellar metallicity
+#   meta:
+#     ucd: phys.abund.Z
+# -
+#   name: extinction_origin
+#   datatype: string
+#   description: Origin of extinction in G band and reddening
+#   meta:
+#     ucd: meta.code.status
+# -
+#   name: ag
+#   datatype: float32
+#   unit: mag
+#   description: Extinction in G band
+#   meta:
+#     ucd: phys.absorption;em.opt
+# -
+#   name: ebpminrp
+#   datatype: float32
+#   unit: mag
+#   description: Reddening in BP minus RP colour
+#   meta:
+#     ucd: phot.color.excess;em.opt
+# -
+#   name: l
+#   datatype: float64
+#   unit: deg
+#   description: Galactic longitude
+#   meta:
+#     ucd: pos.galactic.lon
+#     utype: stc:AstroCoords.Position2D.Value2.C1
+# -
+#   name: b
+#   datatype: float64
+#   unit: deg
+#   description: Galactic latitude
+#   meta:
+#     ucd: pos.galactic.lat
+#     utype: stc:AstroCoords.Position2D.Value2.C2
+# -
+#   name: ecl_lon
+#   datatype: float64
+#   unit: deg
+#   description: Ecliptic longitude
+#   meta:
+#     ucd: pos.ecliptic.lon
+#     utype: stc:AstroCoords.Position2D.Value2.C1
+# -
+#   name: ecl_lat
+#   datatype: float64
+#   unit: deg
+#   description: Ecliptic latitude
+#   meta:
+#     ucd: pos.ecliptic.lat
+#     utype: stc:AstroCoords.Position2D.Value2.C2
+# -
+#   name: healpix_id
+#   datatype: string
+#   description: Level 12 HEALPix identification string
+#   meta:
+#     ucd: pos.healpix
+# -
+#   name: healpix29
+#   datatype: int64
+#   description: Level 29 HEALPix index for HATS
+#   meta:
+#     ucd: pos.healpix
+# meta:
+#   name: votable
+#   JOBID: db6563cb-ef58-11f1-8bc2-bc97e148b76b-O
+#   QUERY_STATUS: OK
+#   QUERY: SELECT t.* FROM gaiadr4.gaia_source AS t JOIN TAP_UPLOAD.ids AS u ON t.source_id = u.source_id
+#   CITATION: https://www.cosmos.esa.int/web/gaia-users/credits
+#   RELEASE: Gaia DR4
+#   HELP: https://www.cosmos.esa.int/web/gaia-users/archive
+#   ISSUES: https://www.cosmos.esa.int/web/gaia-users/known-issues
+#   DATA: https://www.cosmos.esa.int/web/gaia/data-access
+#   TERMS: https://www.cosmos.esa.int/web/esdc/terms-and-conditions
+#   HOME: https://www.cosmos.esa.int/web/gaia
+#   PUBLISHER: ESA/Gaia/DPAC
+#   CREATOR: Gaia Collaboration
+solution_id,designation,source_id,winning_source_id_astro,winning_source_id_phot,random_index,astrometry_origin,unreliable_astrometry,unreliable_g_photometry,ref_epoch,ra,ra_error,dec,dec_error,parallax,parallax_error,parallax_over_error,pm,pmra,pmra_error,pmdec,pmdec_error,pseudocolour,pseudocolour_error,astrometric_params,tentative_parallax_bias,blended,ra_dec_corr,ra_parallax_corr,ra_pmra_corr,ra_pmdec_corr,dec_parallax_corr,dec_pmra_corr,dec_pmdec_corr,parallax_pmra_corr,parallax_pmdec_corr,pmra_pmdec_corr,ra_pseudocolour_corr,dec_pseudocolour_corr,parallax_pseudocolour_corr,pmra_pseudocolour_corr,pmdec_pseudocolour_corr,astrometric_n_obs_al,astrometric_n_obs_ac,astrometric_n_good_obs_al,astrometric_gof_al,astrometric_chi2_al,astrometric_excess_noise,astrometric_primary_flag,rv_used_in_astrometry,nu_eff_used_in_astrometry,astrometric_matched_transits,visibility_periods_used,astrometric_sigma5d_max,ipd_gof_harmonic_amplitude,ipd_gof_harmonic_phase,ipd_frac_multi_peak,ipd_frac_odd_win,ipd_frac_high_gof,ruwe,g_photometry_origin,phot_g_n_obs,phot_g_mean_flux,phot_g_mean_flux_error,phot_g_mean_flux_over_error,phot_g_mean_mag,colour_origin,phot_bp_n_obs,phot_bp_mean_flux,phot_bp_mean_flux_error,phot_bp_mean_flux_over_error,phot_bp_mean_mag,phot_rp_n_obs,phot_rp_mean_flux,phot_rp_mean_flux_error,phot_rp_mean_flux_over_error,phot_rp_mean_mag,phot_proc_flag,bp_rp,radial_velocity_origin,radial_velocity,radial_velocity_error,rv_nb_transits,rv_expected_sig_to_noise,rv_renormalised_gof,rv_invalid_reason,rv_single_outlier_probability,has_systemic_rv,vbroad_origin,vbroad,vbroad_error,vbroad_nb_transits,vbroad_invalid_reason,grvs_mag,grvs_mag_error,grvs_mag_nb_transits,grvs_mag_invalid_reason,rvs_spec_sig_to_noise,rv_assumed_sb2,fraction_double_lined,fraction_emission_lines,external_apparent_grvs,external_apparent_grvs_origin,phot_variable_flag,phot_variable_score,phot_variable_best_class,classprob_dsc_combmod_quasar,classprob_dsc_combmod_galaxy,classprob_dsc_combmod_star,distance_gspphot,ap_origin,teff,logg,mh,extinction_origin,ag,ebpminrp,l,b,ecl_lon,ecl_lat,healpix_id,healpix29
+1636464728270176263,Gaia DR4 166309345680003328,166309345680003328,166309345680003328,166309345680003328,1342744945,all_source_astrometry,False,False,2017.5,64.99424506536583,0.026324576,31.503199156837685,0.021403955,3.0857587739247148,0.031072782,99.30745,14.098175,0.8863390360610963,0.01941608,-14.070285423624384,0.014146817,1.5111089,0.0045321966,95,-0.05990036512714239,0,0.034294188,0.07559365,0.090382814,-0.08185576,-0.30115104,0.010434409,0.28985012,-0.2344324,-0.13401479,0.19653724,-0.05842399,-0.11667669,-0.047633402,0.06146658,0.003264566,407,0,407,24.67384,6794.4844,0.29716855,False,-18.849445,1.5145488,46,26,0.052668087,0.36245325,174.42764,0,0,0,1.9865726,all_source_photometry,400,364452.26659466565,27.173958,13411.821,11.719614,all_source_photometry,50,188814.17041327961,66.44381,2841.712,12.1412525,48,292190.8206479988,63.62185,4592.6177,11.110491,7,1.0307617,nss_two_body_orbit,-17.433758,0.59809893,17,48.96411,,0,,False,all_source_rvs,9.911111,2.2924747,8,0,,,,0,53.462067,False,0.0,0.0,10.863426,4,NON_VARIABLE,0.0021764683,,1.0099558E-13,5.0445103E-13,1.0,322.3619,ap_rvs,6110.9966,3.9253192,0.27631664,ap_xp,0.7283,0.368,166.65894505446323,-13.149460416577151,68.5392858174624,9.908062801866535,0102131230233,83154675381661017
+1636464728270176263,Gaia DR4 440950243448389760,440950243448389760,440950243448389760,440950243448389760,1855492645,all_source_astrometry,False,False,2017.5,45.670312085303266,0.0041866302,52.39296222145893,0.0038977289,0.4965824627476702,0.0068908487,72.06405,1.636237,-0.09767844741466247,0.002819766,-1.633318892780112,0.0021637937,1.5816288,7.987042E-4,95,-0.05568774631538766,0,0.07618399,-0.036100775,0.10060791,-0.19956957,-0.02696757,-0.27129176,-0.43105692,0.024703259,0.02787471,0.15675917,0.07499389,-0.107276194,0.057296615,-0.01581995,0.08116812,1022,0,1018,1.262579,1222.6698,0.017284205,True,-72.75218,1.5817175,116,38,0.0077230954,0.2743388,178.13629,0,0,0,1.0278627,all_source_photometry,837,250162.34671212742,78.51331,3186.2412,12.12816,all_source_photometry,112,148899.27327310163,133.53238,1115.08,12.399107,108,173770.57950719906,167.70596,1036.1622,11.674716,7,0.724391,nss_two_body_orbit,-41.306316,0.9529646,51,52.67794,,0,,False,,,,,0,,,,0,52.052082,False,0.0,0.0,11.480676,4,VARIABLE,0.9997887,,1.0099221E-13,5.0445103E-13,1.0,1849.5995,ap_xp,7150.1836,3.1866,-2.8982,ap_xp,0.6882,0.3513,142.3330582260155,-5.464340364555194,59.21014250165261,33.587037394217276,0300331020331,220475131259846157
+1636464728270176263,Gaia DR4 269409795101728128,269409795101728128,269409795101728128,269409795101728128,384896561,nss_two_body_orbit,,False,2017.5,83.29966369462831,0.18307717,57.20568270367868,0.5352475,0.6468124382514613,0.065697916,9.84525,4.23057,3.1565207481238557,0.043810297,2.8167533443058095,0.040467683,,,2079,-0.05683806553414476,0,0.4178304,-0.30278534,0.20194675,-0.25257826,-0.07407696,-0.16871187,0.041470077,-0.4762607,0.15028033,-0.3187436,,,,,,835,0,787,-0.3599738,,,False,,,0,0,,,,0,0,0,,all_source_photometry,851,2626.2501469836357,1.1311256,2321.8025,17.075375,all_source_photometry,89,989.507808897922,6.208993,159.36688,17.84279,83,2721.57803042026,8.073355,337.1062,16.187605,6,1.6551857,all_source_rvs,,,,0.9043236,,8388608,,False,,,,,0,16.00627,1.050088,26,0,0.9139567,False,,0.0,15.818523,4,NON_VARIABLE,7.933503E-5,,5.3203397E-12,5.075045E-11,1.0,558.4441,ap_xp,4618.5356,4.8024,-1.2648,ap_xp,0.8592,0.439,154.49395351515557,12.822228236918624,85.63508287403613,33.867880822916796,0131322101121,134704906549475115

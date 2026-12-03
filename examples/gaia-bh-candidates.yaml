@@ -1,0 +1,25 @@
+# Every Gaia DR4 dormant black hole with the highest confidence level, as one
+# subject chosen by an ADQL query, with their orbits and epoch astrometry.
+#
+# Apply with:  asimov apply -f examples/gaia-bh-candidates.yaml
+kind: subject
+name: gaia-dr4-black-holes
+gaia:
+  release: DR4
+  adql: >-
+    SELECT source_id FROM gaiadr4.bh_two_body_orbit
+    WHERE confidence_level = 1
+---
+kind: analysis
+name: get-gaia-data
+event: gaia-dr4-black-holes
+pipeline: gaiadata
+download:
+  - epoch astrometry
+gaiadata:
+  tables:
+    - bh_two_body_orbit
+    - nss_two_body_orbit
+  # A few dozen sources: well inside the guard, which is there to stop a
+  # query without a WHERE from fetching the whole catalogue.
+  maximum sources: 200
